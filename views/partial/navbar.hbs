@@ -1,0 +1,44 @@
+<nav id="navbar">
+  <details>
+    <summary>گزارشات</summary>
+    <div class="child-details">
+      <a href="/view/customers"><button>گزارش مشتریان</button></a>
+      <a href="/view/qtyReportForm"><button>گزارش موجودی محصولات</button></a>
+      <a href="/view/productsByStorage"><button>موجودی محصولات انبار</button></a>
+      <a href="/view/getStoragesNames"><button>انبارها</button></a>
+      <a href="/view/getProductNames"><button>محصولات</button></a>
+      <a href="/view/simpleReport"><button>گزارش ماهانه</button></a>
+    </div>
+  </details>
+  <a href="/view/"><button>صفحه اصلی</button></a>
+  <a href="/view/entry"><button>افزودن کالا</button></a>
+  <a href="/view/login" id="btn-login"><button>ورود</button></a>
+  <a href="/view/login" id="btn-logout" onclick="onLogout()"><button>خروج</button></a>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const accesstoken = sessionStorage.getItem("accessToken") || "";
+    const refreshtoken = localStorage.getItem("refreshToken") || "";
+
+    const btnLogin = document.getElementById("btn-login");
+    const btnLogout = document.getElementById("btn-logout");
+    const navbarTag = document.getElementById("navbar");
+
+    if (accesstoken && refreshtoken) {
+      btnLogin.style.display = "none";
+      btnLogout.style.display = "block";
+    }
+    else {
+      btnLogin.style.display = "block";
+      btnLogout.style.display = "none";
+      navbarTag.style.display = "none";
+    }
+  });
+
+  function onLogout() {
+    sessionStorage.clear()
+    localStorage.clear()
+    location.replace("/view/login")
+  }
+</script>
+
+</nav>

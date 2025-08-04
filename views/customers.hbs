@@ -1,0 +1,50 @@
+<h2>{{title}}</h2>
+
+<form method="GET" action="/view/customers">
+  <label for="role">فیلتر نقش:</label>
+  <select name="role" id="role" onchange="this.form.submit()">
+    <option value="0" {{#if (eq selectedRole "0")}}selected{{/if}}>همه مشتریان</option>
+    <option value="buyer" {{#if (eq selectedRole "buyer")}}selected{{/if}}>خریداران</option>
+    <option value="supplier" {{#if (eq selectedRole "supplier")}}selected{{/if}}>تأمین‌کننده‌ها</option>
+  </select>
+
+  <label for="storageId">فیلتر انبار:</label>
+  <select name="storageId" id="storageId" onchange="this.form.submit()">
+    <option value="0" {{#if (eq selectedStorage "0")}}selected{{/if}}>همه انبارها</option>
+    <option value="1" {{#if (eq selectedStorage "1")}}selected{{/if}}>دستگاه‌های همراه و کامپیوتر</option>
+    <option value="2" {{#if (eq selectedStorage "2")}}selected{{/if}}>لوازم جانبی شارژ</option>
+    <option value="3" {{#if (eq selectedStorage "3")}}selected{{/if}}>تجهیزات صوتی و بلوتوثی</option>
+    <option value="4" {{#if (eq selectedStorage "4")}}selected{{/if}}>لوازم دیجیتال</option>
+  </select>
+</form>
+
+<hr />
+
+{{#if customers.length}}
+  <table border="1" cellpadding="5" cellspacing="0" style="width:100%; text-align:right; direction:rtl;">
+    <thead>
+      <tr>
+        <th>ردیف</th>
+        <th>نام</th>
+        <th>شماره تماس</th>
+        <th>آدرس</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#each customers}}
+        <tr>
+          <td>{{inc @index}}</td>
+          <td>
+            <a href="/view/customer/{{this.id}}?role={{../selectedRole}}&storageId={{../selectedStorage}}">
+              {{this.name}}
+            </a>
+          </td>
+          <td>{{this.phone}}</td>
+          <td>{{this.address}}</td>
+        </tr>
+      {{/each}}
+    </tbody>
+  </table>
+{{else}}
+  <p>هیچ مشتری‌ای مطابق با فیلترهای انتخاب‌شده یافت نشد.</p>
+{{/if}}

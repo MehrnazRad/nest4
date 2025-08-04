@@ -7,11 +7,13 @@ import { UserEntity } from "src/Modules/Entity/MySql/user.entity";
 import { TypeOrmModule } from "@nestjs/typeorm";
 
 @Module({
-  
-  imports: [TypeOrmModule.forFeature([UserEntity]),
-    JwtModule],
+  imports: [
+    TypeOrmModule.forFeature([UserEntity]), // تعریف ریپازیتوری برای UserEntity
+    JwtModule, // ماژول JwtModule رو وارد می‌کنیم چون UserService از JwtService استفاده می‌کنه
+  ],
   controllers: [UserController],
   providers: [UserService],
+  exports: [UserService, JwtModule], // ماژول‌ها یا سرویس‌هایی که باید بیرون قابل دسترس باشن رو اکسپورت می‌کنیم
 })
 export class UserModule {
   configure(consumer: MiddlewareConsumer) {

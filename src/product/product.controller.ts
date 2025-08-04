@@ -1,41 +1,31 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
-  Param,
-  ParseIntPipe,
-  Patch,
+  Header,
+  Headers,
+  NotFoundException,
   Post,
   Query,
-  Render,
+  Req,
 } from "@nestjs/common";
 import { ProductService } from "./product.service";
-import { ApiTags } from "@nestjs/swagger";
-import { title } from "process";
+import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import { CreateProductWithTokenDto } from "src/Modules/DTOs/product.dto";
+import { UserService } from "src/user/user.service";
+import { Request, Response } from "express";
 
 @ApiTags("Product")
 @Controller("product")
 export class ProductController {
-  constructor(private readonly productService: ProductService) {}
-
-
-
-
-
-
-
-
-
-
-
-  @Get("getAllProductByKindId/:kindId")
-  getAllProductByDraft(@Param("kindId", ParseIntPipe) kindId: number) {
-    return this.productService.getAllProductByDraft({ kindId });
-  }
+  constructor(
+    private readonly productService: ProductService,
+    private readonly userService: UserService
+  ) {}
 
   @Get("getProductNames")
   async getProductNames() {
-    // return this.productService.getProductNames();
     return {
       title: "لیست محصولات",
       data: await this.productService.getProductNames(),
@@ -44,7 +34,10 @@ export class ProductController {
 
   @Get("getStoragesNames")
   async getStoragesNames() {
-    return this.productService.getStoragesNames();
+    return {
+      title: "لیست انبارها",
+      data: await this.productService.getStoragesNames(),
+    };
   }
 
   @Get("getAllProductsByStorage")
@@ -52,13 +45,40 @@ export class ProductController {
     const finalId =
       !storageId || storageId === "all" ? "all" : parseInt(storageId);
 
+    if (finalId !== "all" && isNaN(finalId as number)) {
+      throw new BadRequestException("شناسه انبار معتبر نیست");
+    }
+
     return this.productService.getAllProductsByStorage({
       storageId: finalId,
     });
   }
 
   @Get("getQtyReport")
-  getQtyReport(@Query("productId") productId: number) {
-    return this.productService.getQtyReportById(Number(productId));
+  async getQtyReport(@Query("productId") productId: string) {
+    const id = Number(productId);
+    if (isNaN(id)) {
+      throw new BadRequestException("شناسه محصول معتبر نیست");
+    }
+    return await this.productService.getQtyReportById(id);
+  }
+
+  // @ApiBearerAuth()
+  // @Post("create-entry")
+  // async createEntry(
+  //   @Headers("authorization") userId: string,
+  //   @Body() dto: CreateProductWithTokenDto,
+  // ) {
+  //   console.log(userId);
+  //   // await this.productService.createEntry(dto, user);
+
+  //   return { message: "ثبت کالا موفق بود" }; // ریدایرکت حذف شد
+  // }
+
+  @ApiBearerAuth()
+  @Post("create-entry")
+  async createEntry(@Req() req, @Body() dto: CreateProductWithTokenDto) {
+    const token = req.headers["authorization"] || "";
+    return this.productService.createEntry(dto, token);
   }
 }

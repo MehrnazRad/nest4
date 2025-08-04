@@ -1,4 +1,36 @@
-<header>
-  <h1>سایت من</h1>
-  <hr>
+<header id="header">
+  <h1>{{title}}</h1>
+  <p>{{description}}</p>
+    <div class="dashboard-stats compact">
+      <div class="stat-card">
+        <span class="label">مشتری‌ها</span>
+        <strong class="value">{{totalCustomers}}</strong>
+      </div>
+      <div class="stat-card">
+        <span class="label">محصولات</span>
+        <strong class="value">{{totalProducts}}</strong>
+      </div>
+      <div class="stat-card">
+        <span class="label">انبارها</span>
+        <strong class="value">{{totalStorages}}</strong>
+      </div>
+      <div class="stat-card">
+        <span class="label">تراکنش‌ها</span>
+        <strong class="value">{{totalDraftItems}}</strong>
+      </div>
+    </div>
+
 </header>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const accesstoken = sessionStorage.getItem("accessToken") || "";
+    const refreshtoken = localStorage.getItem("refreshToken") || "";
+
+    const loginTag = document.getElementById("header");
+
+    if (!accesstoken && !refreshtoken) {
+      loginTag.style.display = "none";
+    }
+  });
+</script>

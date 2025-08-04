@@ -1,0 +1,63 @@
+<form id="login-form">
+  <fieldset>
+    <legend>فرم ورود</legend>
+
+    <label for="username">نام کاربری</label>
+    <input type="text" id="username" name="username" required />
+
+    <label for="password">رمز عبور</label>
+    <input type="password" id="password" name="password" required />
+  </fieldset>
+
+  <span id="login-alert" class="alert-form"></span>
+  <button type="submit">ورود</button>
+</form>
+
+<script>
+  const accesstoken = sessionStorage.getItem("accessToken") || "";
+  const refreshtoken = localStorage.getItem("refreshToken") || "";
+
+  console.log(accesstoken)
+
+  if (accesstoken && refreshtoken) {
+    location.replace("/view")
+  }
+
+  const form = document.getElementById("login-form");
+  const alertSpan = document.getElementById("login-alert");
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const formData = new FormData(form);
+    const { username, password } = Object.fromEntries(formData.entries());
+
+    try {
+      const res = await fetch('/user/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+
+      const result = await res.json();
+
+      if (!res.ok) {
+        alertSpan.innerText = result.message || "خطا در ورود";
+        alertSpan.style.color = "red";
+        location.reload()
+      }
+
+      alertSpan.innerText = "ورود موفق";
+      alertSpan.style.color = "green";
+
+      result?.accessToken && sessionStorage.setItem("accessToken", result.accessToken)
+      result?.refreshToken && localStorage.setItem("refreshToken", result.refreshToken)
+
+      location.replace("/view")
+
+    } catch (error) {
+      alertSpan.innerText = "ارتباط با سرور برقرار نشد";
+      alertSpan.style.color = "red";
+    }
+  });
+</script>

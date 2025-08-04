@@ -13,26 +13,20 @@
 <table border="1" cellpadding="5">
   <thead>
     <tr>
+      <th>ردیف</th>
       <th>نام محصول</th>
-      <th>بارکد</th>
+      <th>کد محصول</th>
       <th>موجودی</th>
-      <th>نام انبار</th>
-      <th>نام مشتری</th>
-      <th>تلفن</th>
-      <th>آدرس</th>
     </tr>
   </thead>
 
   <tbody>
     {{#each data}}
       <tr>
+        <td>{{this.RowNumber}}</td>
         <td>{{this.ProductName}}</td>
-        <td>{{this.Barcode}}</td>
+        <td>{{this.Code}}</td>
         <td>{{this.InventoryQty}}</td>
-        <td>{{this.StorageName}}</td>
-        <td>{{this.CustomersName}}</td>
-        <td>{{this.CustomersPhoneNumber}}</td>
-        <td>{{this.CustomersAddress}}</td>
       </tr>
     {{/each}}
   </tbody>

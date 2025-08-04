@@ -2,14 +2,60 @@
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{title}}</title>
-  <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <style>
+
+  </style>
   {{> header}}
-
-  {{{body}}}  {{!-- این بخش محتویات هر صفحه را نشان می‌دهد --}}
-
+  <main>
+    <div>
+      {{> navbar}}
+    </div>
+    <div>
+      {{{body}}}
+    </div>
+  </main>
   {{> footer}}
 </body>
+<script>
+  async function checkAuth() {
+    const accesstoken = sessionStorage.getItem("accessToken") || "";
+    const refreshtoken = localStorage.getItem("refreshToken") || "";
+
+    if (accesstoken) {
+      console.log(1);
+    } else if (refreshtoken) {
+      console.log(2);
+      try {
+        const res = await fetch("/user/auth", {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refreshtoken })
+        });
+
+        if (!res.ok) {
+          sessionStorage.clear();
+          localStorage.clear();
+        }
+
+        const result = await res.json();
+        console.log(result);
+        result?.accessToken && sessionStorage.setItem("accessToken", result.accessToken);
+        result?.refreshToken && localStorage.setItem("refreshToken", result.refreshToken);
+        location.reload();
+      } catch (err) {
+        console.error("خطا در احراز هویت:", err);
+        location.replace("/view/login");
+      }
+    } else {
+      console.log(3);
+      (location.pathname != "/view/login") && location.replace("/view/login");
+    }
+  }
+
+  checkAuth();
+</script>
 </html>

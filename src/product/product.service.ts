@@ -1,10 +1,13 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { CategoryOnesEntity } from "src/Modules/Entity/MySql/category-ones.entity";
-import { InventoriesEntity } from "src/Modules/Entity/MySql/inventories.entity";
+import { DraftItemsEntity } from "src/Modules/Entity/MySql/draft-items.entity";
 import { ProductsEntity } from "src/Modules/Entity/MySql/products.entity";
 import { StoragesEntity } from "src/Modules/Entity/MySql/storages.entity";
-import { Repository } from "typeorm";
+import { Repository, DeepPartial } from "typeorm";
+import { UserEntity } from "src/Modules/Entity/MySql/user.entity";
+import { DraftsEntity } from "src/Modules/Entity/MySql/drafts.entity";
+import { CreateProductWithTokenDto } from "src/Modules/DTOs/product.dto";
+import { JwtService } from "src/Modules/Jwt/jwt.service";
 
 @Injectable()
 export class ProductService {
@@ -15,73 +18,17 @@ export class ProductService {
     @InjectRepository(StoragesEntity)
     private readonly storagesRepository: Repository<StoragesEntity>,
 
-    @InjectRepository(InventoriesEntity)
-    private readonly inventoriesRepository: Repository<InventoriesEntity>,
+    @InjectRepository(DraftItemsEntity)
+    private readonly DraftItemsRepository: Repository<DraftItemsEntity>,
 
-      @InjectRepository(CategoryOnesEntity)
-  private readonly categoryOneRepo: Repository<CategoryOnesEntity>,
+    @InjectRepository(DraftsEntity)
+    private readonly DraftsRepository: Repository<DraftsEntity>,
+
+    @InjectRepository(UserEntity)
+    private readonly userRepository: Repository<UserEntity>,
+
+    private readonly jwtService: JwtService
   ) {}
-
-
-
-
-
-
-
-
-
-  async getAllProductByDraft({ kindId }: { kindId: number }) {
-    return this.productRepository.find({
-      select: {
-        Barcode: true,
-        Name: true,
-        Qty: true,
-        inventories: {
-          Qty: true,
-          storage: {
-            Name: true,
-            drafts: {
-              Description: true,
-              kind: { KindName: true },
-            },
-          },
-        },
-      },
-      where: {
-        inventories: {
-          storage: {
-            drafts: { KindId: kindId },
-          },
-        },
-      },
-      relations: {
-        inventories: {
-          storage: {
-            drafts: { kind: true },
-          },
-        },
-      },
-    });
-
-    // return products.map(({ Barcode, Name, Qty, inventories = [] }) => {
-    //   const initialQty = Number(Qty) || 0;
-    //   const currentInventory = inventories.reduce(
-    //     (sum, { Qty }) => sum + Number(Qty || 0),
-    //     0
-    //   );
-    //   const soldAmount = initialQty - currentInventory;
-    //   const warehouseName = inventories[0]?.storage?.Name ?? '—';
-
-    //   return {
-    //     Barcode,
-    //     Name,
-    //     warehouseName,
-    //     initialQty,
-    //     currentInventory,
-    //     soldAmount,
-    //   };
-    // });
-  }
 
   async getProductNames() {
     const products = await this.productRepository.find({
@@ -101,103 +48,247 @@ export class ProductService {
     const storages = await this.storagesRepository.find({
       select: { StorageId: true, Name: true },
     });
-    return storages.map((s) => ({ StorageId: s.StorageId, Name: s.Name }));
+
+    return storages.map((s, index) => ({
+      StorageId: s.StorageId,
+      Name: s.Name,
+      RowNumber: index + 1,
+    }));
   }
 
   async getAllProductsByStorage({ storageId }: { storageId: number | "all" }) {
-    const whereClause = storageId === "all" ? {} : { StorageId: storageId };
+    const whereClause =
+      storageId === "all" ? {} : { draft: { StorageId: storageId } };
 
-    const inventories = await this.inventoriesRepository.find({
-      select: {
-        Qty: true,
-        product: { Name: true, Barcode: true },
-        storage: {
-          Name: true,
-          customers: {
-            Name: true,
-            Address: true,
-            PhoneNumber: true,
-          },
-        },
-      },
+    const draftItems = await this.DraftItemsRepository.find({
+      relations: ["product", "draft"],
       where: whereClause,
-      relations: {
-        product: true,
-        storage: { customers: true },
-      },
+      order: { DraftItemId: "ASC" },
     });
 
-    return inventories.flatMap((row) => {
-      const customers = row.storage?.customers ?? [];
+    const productMap = new Map<number, DraftItemsEntity[]>();
 
-      return customers.map((customer) => ({
-        ProductName: row.product?.Name,
-        Barcode: row.product?.Barcode,
-        InventoryQty: Number(row.Qty),
-        StorageName: row.storage?.Name,
-        CustomersName: customer?.Name ?? null,
-        CustomersPhoneNumber: customer?.PhoneNumber ?? null,
-        CustomersAddress: customer?.Address ?? null,
-      }));
-    });
+    for (const item of draftItems) {
+      if (!productMap.has(item.ProductId)) {
+        productMap.set(item.ProductId, []);
+      }
+      productMap.get(item.ProductId)!.push(item);
+    }
+
+    type InventoryReport = {
+      RowNumber: number;
+      ProductName: string;
+      Code: string;
+      InventoryQty: number;
+    };
+
+    const result: InventoryReport[] = [];
+    let rowNumber = 1;
+
+    for (const [productId, items] of productMap.entries()) {
+      const inventoryQty =
+        items.length === 1
+          ? Number(items[0].QtyOut)
+          : Number(items[items.length - 1].QtyOut);
+
+      const productName = items[0].product ? items[0].product.Name : "نامشخص";
+      const code = items[0].product ? items[0].product.Code : "";
+
+      result.push({
+        RowNumber: rowNumber++,
+        ProductName: productName,
+        Code: code,
+        InventoryQty: inventoryQty,
+      });
+    }
+
+    return result;
   }
 
   async getQtyReportById(productId: number) {
     const product = await this.productRepository.findOne({
       select: {
         ProductId: true,
-        Barcode: true,
+        Code: true,
         Name: true,
-        Qty: true,
-        draftItems: {
-          Qty: true,
-          draft: {
-            KindId: true,
-            kind: { KindName: true },
-          },
-        },
       },
       where: { ProductId: productId },
-      relations: {
-        draftItems: {
-          draft: { kind: true },
-        },
-      },
     });
 
     if (!product) throw new NotFoundException("محصولی با این شناسه یافت نشد");
 
-    const initialQty = Number(product.Qty || 0);
-    let totalIn = 0;
-    let totalOut = 0;
-    const kindCounts: Record<string, number> = {};
-
-    product.draftItems.forEach(({ Qty, draft }) => {
-      const qty = Number(Qty || 0);
-      const kindId = draft?.KindId;
-      const kindName = draft?.kind?.KindName ?? "نامشخص";
-
-      kindCounts[kindName] = (kindCounts[kindName] || 0) + 1;
-
-      if ([1, 4, 6].includes(kindId)) totalIn += qty;
-      if ([2, 3, 7, 9].includes(kindId)) totalOut += qty;
-      if (kindId === 8) {
-        totalIn = qty;
-        totalOut = 0;
-      }
+    const draftItems = await this.DraftItemsRepository.find({
+      where: { ProductId: productId },
+      relations: ["draft", "draft.kind"],
+      order: { DraftItemId: "ASC" },
     });
 
-    const actualQty = initialQty + totalIn - totalOut;
+    if (!draftItems || draftItems.length === 0) {
+      return {
+        ProductId: product.ProductId,
+        Code: product.Code,
+        Name: product.Name,
+        totalIn: 0,
+        totalOut: 0,
+        operations: [],
+      };
+    }
+
+    let totalIn: number;
+    let totalOut: number;
+    const operations: Array<{ Qty: number; KindName: string }> = [];
+
+    if (draftItems.length === 1) {
+      totalIn = Number(draftItems[0].QtyIn ?? 0);
+      totalOut = Number(draftItems[0].QtyOut ?? 0);
+
+      draftItems.forEach((item) => {
+        operations.push({
+          Qty:
+            item.draft?.KindId === 3
+              ? 0
+              : Math.abs(Number(item.Qty ?? 0) || Number(item.QtyOut ?? 0)),
+          KindName: item.draft?.kind?.KindName || "نامشخص",
+        });
+      });
+    } else {
+      totalIn = Number(draftItems[0].QtyIn ?? 0);
+      totalOut = Number(draftItems[draftItems.length - 1].QtyOut ?? 0);
+
+      draftItems.forEach((item) => {
+        operations.push({
+          Qty: item.draft?.KindId === 3 ? 0 : Math.abs(Number(item.Qty ?? 0)),
+          KindName: item.draft?.kind?.KindName || "نامشخص",
+        });
+      });
+    }
 
     return {
       ProductId: product.ProductId,
-      Barcode: product.Barcode,
+      Code: product.Code,
       Name: product.Name,
-      initialQty,
       totalIn,
       totalOut,
-      actualQty,
-      operations: kindCounts,
+      operations,
     };
+  }
+
+  async createEntry(dto: CreateProductWithTokenDto, token: string) {
+    const { StorageId, ProductName, QtyIn, FeeEnter } = dto;
+    const accessToken = token.split(" ")[1];
+    const payload = await this.jwtService.verifyAccessToken(accessToken);
+    const userId = payload.userId;
+    
+    // 1. پیدا کردن یا ساختن کالا
+    let product = await this.productRepository.findOne({
+      where: { Name: ProductName },
+    });
+    let isNewProduct = false;
+
+    if (!product) {
+      const newProduct: DeepPartial<ProductsEntity> = {
+        Name: ProductName,
+        IsOutOfDate: false,
+        MinQty: 0,
+        MaxQty: 0,
+        Ratio: 1,
+        Qty: QtyIn,
+        QtySec: 0,
+        Fee: FeeEnter,
+        FeeExit: 0,
+        IsNoRatio: false,
+        EnExpireDate: new Date(),
+        CreateDate: new Date(),
+        LastModifyDate: new Date(),
+        Code: "",
+        Barcode: "",
+        Description: "",
+        Photo: "",
+        MetaKeywords: "",
+        BatchNumber: "",
+        UnitId: undefined,
+        UnitSecondaryId: undefined,
+        CategoryOneId: undefined,
+        CategoryTwoId: undefined,
+        CategoryThreeId: undefined,
+      };
+
+      product = this.productRepository.create(newProduct);
+      await this.productRepository.save(product);
+      isNewProduct = true;
+    }
+
+    // 2. ساختن Draft
+    const draftNo = await this.generateNextDraftNo(StorageId);
+    const draft = this.DraftsRepository.create({
+      StorageId: dto.StorageId,
+      KindId: 6,
+      TransferYearId: 3,
+      FinanceState: 1,
+      State: 1,
+      CustomerId: undefined,
+      FinalDate: new Date(),
+      FinanceDate: new Date(),
+      DraftNo: draftNo,
+      Emailed: false,
+      FinanceEmailed: false,
+      TotalPrice: 0,
+      DiscountPrice: 0,
+      DeliveryPrice: 0,
+      IsContradiction: false,
+      DraftStep: 1,
+      CreateDate: new Date(),
+    });
+    await this.DraftsRepository.save(draft);
+
+    // 3. ساختن DraftItem
+    const draftItem = this.DraftItemsRepository.create({
+      DraftId: draft.DraftId,
+      ProductId: product!.ProductId,
+      QtyIn,
+      QtyOut: QtyIn,
+      Qty: QtyIn,
+      QtyInSecond: 0,
+      QtyOutSecond: 0,
+      QtySecond: 0,
+      Remaining: QtyIn,
+      RemainingSecond: 0,
+      FeeEnter,
+      FeeExit: 0,
+      PriceBeforeDiscount: 0,
+      Discount: 0,
+      PriceAfterDiscount: 0,
+      Tax: 0,
+      TotalPrice: 0,
+      TotalPriceOther: 0,
+      FinanceDate: new Date(),
+      EnExpireDate: undefined,
+      BatchNumber: "",
+      ProductDescription: "",
+    });
+
+    await this.DraftItemsRepository.save(draftItem);
+
+    // 4. آپدیت موجودی
+    product!.Qty = (product!.Qty || 0) + QtyIn;
+    await this.productRepository.save(product!);
+
+    // 5. لاگ ساده
+    console.log(
+      isNewProduct
+        ? `✅ محصول جدید ساخته شد: ${ProductName}`
+        : `🔄 محصول آپدیت شد: ${ProductName}`
+    );
+
+    return { success: true, draftId: draft.DraftId };
+  }
+
+  private async generateNextDraftNo(StorageId: number): Promise<number> {
+    const lastDraft = await this.DraftsRepository.findOne({
+      where: { StorageId },
+      order: { DraftNo: "DESC" },
+    });
+
+    return lastDraft ? lastDraft.DraftNo + 1 : 1;
   }
 }

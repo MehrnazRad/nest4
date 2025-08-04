@@ -1,0 +1,40 @@
+<h2>{{title}}</h2>
+
+{{#if errorMessage}}
+  <p style="color:red;">{{errorMessage}}</p>
+{{else}}
+  <div>
+    <p><strong>نام:</strong> {{customer.name}}</p>
+    <p><strong>نقش مشتری:</strong> {{roleText}}</p>
+    <p><strong>شماره تماس:</strong> {{customer.phone}}</p>
+    <p><strong>آدرس:</strong> {{customer.address}}</p>
+  </div>
+
+  {{#if products.length}}
+    <h3>📦 کالاهای مربوط به مشتری:</h3>
+    <table border="1" cellpadding="6" cellspacing="0" style="margin-top: 10px;">
+      <thead>
+        <tr>
+          <th>نام محصول</th>
+          <th>تعداد</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each products}}
+          <tr>
+            <td>
+              <a href="/view/qtyReportForm?productId={{this.productId}}">
+                {{this.productName}}
+              </a>
+            </td>
+            <td>{{this.qty}}</td>
+          </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  {{else}}
+    <p>کالایی برای این مشتری یافت نشد.</p>
+  {{/if}}
+{{/if}}
+
+<a href="{{backUrl}}">بازگشت به لیست مشتری‌ها</a>

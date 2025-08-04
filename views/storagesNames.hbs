@@ -7,12 +7,13 @@
       <th>لیست انبارها</th>
     </tr>
   </thead>
-  <tbody>
-    {{#each data}}
-    <tr>
-      <td>{{this.StorageId}}</td>
-      <td>{{this.Name}}</td>
-    </tr>
-    {{/each}}
-  </tbody>
+<tbody>
+  {{#each data}}
+  <tr>
+    <td>{{this.RowNumber}}</td>
+    <td>{{this.Name}}</td>
+  </tr>
+  {{/each}}
+</tbody>
+
 </table>

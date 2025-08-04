@@ -1,0 +1,59 @@
+<h1>{{title}}</h1>
+<form method="GET" action="/view/qtyReportForm">
+  <label for="productId">انتخاب محصول:</label>
+ <select name="productId" id="productId" required>
+  <option value="">-- لطفاً محصول مورد نظر را انتخاب کنید --</option>
+  {{#each products}}
+    <option value="{{ProductId}}" {{#if (eq ../productId ProductId)}}selected{{/if}}>
+      {{Name}}
+    </option>
+  {{/each}}
+</select>
+  <button type="submit">نمایش گزارش</button>
+</form>
+
+{{#if error}}
+  <p style="color: red;">{{error}}</p>
+{{/if}}
+
+{{#if data}}
+  <h2>📦 گزارش محصول: {{data.Name}}</h2>
+  <table border="1" cellpadding="6" cellspacing="0" style="margin-top: 10px;">
+    <thead style="background-color: #f0f0f0;">
+      <tr>
+        <th>بارکد</th>
+        <th>ورودی کل</th>
+        <th>خروجی کل</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>{{data.Code}}</td>
+        <td>{{data.totalIn}}</td>
+        <td>{{data.totalOut}}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  {{#if data.operations.length}}
+    <h3 style="margin-top: 20px;">📑 جزئیات عملیات‌ها:</h3>
+    <table border="1" cellpadding="5" cellspacing="0">
+      <thead style="background-color: #e0e0e0;">
+        <tr>
+          <th>نوع عملیات</th>
+          <th>تعداد</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each data.operations}}
+          <tr>
+            <td>{{KindName}}</td>
+            <td>{{Qty}}</td>
+          </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  {{else}}
+    <p>هیچ عملیاتی ثبت نشده است.</p>
+  {{/if}}
+{{/if}}

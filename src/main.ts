@@ -6,45 +6,63 @@ import { NestExpressApplication } from "@nestjs/platform-express";
 import { ValidationPipe } from "@nestjs/common";
 import { join } from "path";
 import * as hbs from "hbs";
+import * as cookieParser from "cookie-parser";
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger: ["debug", "error", "warn"],
   });
-  app.enableCors({ origin: "*" });
+
+  app.enableCors({
+    origin: "http://localhost:8080",
+    credentials: true,
+  });
+
+  
   app.useStaticAssets(join(process.cwd(), "public"));
 
   app.setBaseViewsDir(join(process.cwd(), "views"));
   app.setViewEngine("hbs");
 
   hbs.registerPartials(join(process.cwd(), "views/partial"));
-  hbs.registerHelper("eq", function (a, b) {
-    return a == b;
+
+
+  hbs.registerHelper("eq", (a, b) => a == b);
+  hbs.registerHelper("or", (a, b) => a || b);
+  hbs.registerHelper("inc", (value: any) => {
+    const num = parseInt(value);
+    return isNaN(num) ? 0 : num + 1;
   });
+
 
   app.set("view options", {
     layout: "layout/main",
   });
 
+
   const configService = app.get(ConfigService);
   const port = configService.get("App.PORT_SERVER");
 
-  const document = SwaggerModule.createDocument(
-    app,
-    new DocumentBuilder()
-      .setTitle("server mehrnaz")
-      .setDescription("description")
-      .setVersion("0.0.1")
-      .build()
-  );
+const document = SwaggerModule.createDocument(
+  app,
+  new DocumentBuilder()
+    .setTitle("server mehrnaz")
+    .setDescription("description")
+    .setVersion("0.0.1")
+    .addBearerAuth()
+    .build()
+);
 
   SwaggerModule.setup("api/swagger", app, document);
 
   app.useGlobalPipes(new ValidationPipe());
 
+
   await app.listen(port, () => {
+    console.log("✅ Server running at:");
     console.log("http://localhost:" + port);
     console.log("http://localhost:" + port + "/api/swagger");
   });
 }
+
 bootstrap();

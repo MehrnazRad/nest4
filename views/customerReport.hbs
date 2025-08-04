@@ -1,0 +1,37 @@
+<h2>{{title}}</h2>
+
+<form method="GET" action="/view/customersReport">
+  <label for="role">فیلتر نقش:</label>
+  <select name="role" id="role" onchange="this.form.submit()">
+    <option value="0" {{#if (eq selectedRole "0")}}selected{{/if}}>همه مشتریان</option>
+    <option value="1" {{#if (eq selectedRole "1")}}selected{{/if}}>خریداران</option>
+    <option value="2" {{#if (eq selectedRole "2")}}selected{{/if}}>تأمین‌کننده‌ها</option>
+  </select>
+</form>
+
+<hr>
+
+{{#if customers.length}}
+  <table>
+    <thead>
+      <tr>
+        <th>ردیف</th>
+        <th>نام</th>
+        <th>شماره تماس</th>
+        <th>آدرس</th>
+      </tr>
+    </thead>
+<tbody>
+  {{#each customers}}
+    <tr>
+      <td>{{inc @index}}</td> <!-- شماره ردیف از صفر شروع میشه -->
+      <td>{{this.name}}</td>
+      <td>{{this.phone}}</td>
+      <td>{{this.address}}</td>
+    </tr>
+  {{/each}}
+</tbody>
+  </table>
+{{else}}
+  <p>هیچ مشتری‌ای مطابق با نقش انتخاب‌شده یافت نشد.</p>
+{{/if}}

@@ -1,4 +1,17 @@
 <hr>
-<footer>
+<footer class="footer">
   <p>© 2025 - همه حقوق محفوظ است.</p>
 </footer>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const accesstoken = sessionStorage.getItem("accessToken") || "";
+    const refreshtoken = localStorage.getItem("refreshToken") || "";
+
+    const footerTag = document.getElementById("footer");
+
+    if (!accesstoken && !refreshtoken) {
+      footerTag.style.display = "none";
+    }
+  });
+</script>

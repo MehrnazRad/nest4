@@ -7,12 +7,12 @@
       <th>نام محصول</th>
     </tr>
   </thead>
-  <tbody>
-    {{#each data}}
-    <tr>
-      <td>{{this.ProductId}}</td>
-      <td>{{this.Name}}</td>
-    </tr>
-    {{/each}}
-  </tbody>
+<tbody>
+  {{#each data}}
+  <tr>
+    <td>{{this.RowNumber}}</td>  <!-- شماره ردیف جدید -->
+    <td>{{this.Name}}</td>
+  </tr>
+  {{/each}}
+</tbody>
 </table>

@@ -30,7 +30,7 @@ export class TypeOrmDbConfig implements TypeOrmOptionsFactory {
             password: this.configService.get('Db.password'),
             database: this.configService.get('Db.database'),
             synchronize: false,
-            logging: false,
+            logging: true,
             entities: [
                 CategoryOnesEntity,
                 CategoryTwoesEntity,
